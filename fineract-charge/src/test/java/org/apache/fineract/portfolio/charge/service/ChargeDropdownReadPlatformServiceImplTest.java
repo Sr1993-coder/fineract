@@ -36,13 +36,21 @@ class ChargeDropdownReadPlatformServiceImplTest {
         assertCodes(underTest::retrieveCalculationTypes, "chargeCalculationType.flat", "chargeCalculationType.percent.of.amount",
                 "chargeCalculationType.percent.of.amount.and.interest", "chargeCalculationType.percent.of.interest",
                 "chargeCalculationType.percent.of.disbursement.amount");
+        assertCodes(underTest::retrieveLoanCalculationTypes, "chargeCalculationType.flat", "chargeCalculationType.percent.of.amount",
+                "chargeCalculationType.percent.of.amount.and.interest", "chargeCalculationType.percent.of.interest",
+                "chargeCalculationType.percent.of.disbursement.amount");
         assertCodes(underTest::retrieveApplicableToTypes, "chargeAppliesTo.loan", "chargeAppliesTo.savings", "chargeAppliesTo.client",
                 "chargeAppliesTo.shares", "chargeAppliesTo.workingCapitalLoan");
         assertCodes(underTest::retrievePaymentModes, "chargepaymentmode.regular", "chargepaymentmode.accounttransfer");
         assertCodes(underTest::retrieveLoanCollectionTimeTypes, "chargeTimeType.disbursement", "chargeTimeType.specifiedDueDate",
                 "chargeTimeType.instalmentFee", "chargeTimeType.overdueInstallment", "chargeTimeType.tranchedisbursement");
         assertCodes(underTest::retrieveSavingsCalculationTypes, "chargeCalculationType.flat", "chargeCalculationType.percent.of.amount");
+        assertCodes(underTest::retrieveSavingsCollectionTimeTypes, "chargeTimeType.specifiedDueDate", "chargeTimeType.savingsActivation",
+                "chargeTimeType.withdrawalFee", "chargeTimeType.annualFee", "chargeTimeType.monthlyFee", "chargeTimeType.weeklyFee",
+                "chargeTimeType.overdraftFee", "chargeTimeType.savingsNoActivityFee");
+        assertCodes(underTest::retrieveClientCalculationTypes, "chargeCalculationType.flat");
         assertCodes(underTest::retrieveClientCollectionTimeTypes, "chargeTimeType.specifiedDueDate");
+        assertCodes(underTest::retrieveSharesCalculationTypes, "chargeCalculationType.flat", "chargeCalculationType.percent.of.amount");
         assertCodes(underTest::retrieveSharesCollectionTimeTypes, "chargeTimeType.activation", "chargeTimeType.sharespurchase",
                 "chargeTimeType.sharesredeem");
         assertThat(underTest.retrieveCollectionTimeTypes()).extracting("code").doesNotContain("chargeTimeType.invalid",

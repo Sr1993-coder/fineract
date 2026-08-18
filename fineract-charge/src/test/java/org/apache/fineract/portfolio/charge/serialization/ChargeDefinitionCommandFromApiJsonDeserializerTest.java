@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.HashMap;
 import java.util.Map;
 import org.apache.fineract.infrastructure.core.exception.InvalidJsonException;
 import org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException;
@@ -102,14 +103,14 @@ class ChargeDefinitionCommandFromApiJsonDeserializerTest {
         weekly.put("chargeTimeType", ChargeTimeType.WEEKLY_FEE.getValue());
         assertDoesNotThrow(() -> underTest.validateForCreate(json(weekly)));
 
-        Map<String, Object> monthly = new java.util.HashMap<>(weekly);
+        Map<String, Object> monthly = new HashMap<>(weekly);
         monthly.put("chargeTimeType", ChargeTimeType.MONTHLY_FEE.getValue());
         monthly.put("feeOnMonthDay", "15 Jan");
         monthly.put("monthDayFormat", "dd MMM");
         monthly.put("feeInterval", 1);
         assertDoesNotThrow(() -> underTest.validateForCreate(json(monthly)));
 
-        Map<String, Object> annual = new java.util.HashMap<>(weekly);
+        Map<String, Object> annual = new HashMap<>(weekly);
         annual.put("chargeTimeType", ChargeTimeType.ANNUAL_FEE.getValue());
         annual.put("feeOnMonthDay", "15 Jan");
         annual.put("monthDayFormat", "dd MMM");
@@ -129,7 +130,7 @@ class ChargeDefinitionCommandFromApiJsonDeserializerTest {
         client.put("incomeAccountId", 11);
         assertDoesNotThrow(() -> underTest.validateForCreate(json(client)));
 
-        Map<String, Object> shares = new java.util.HashMap<>(client);
+        Map<String, Object> shares = new HashMap<>(client);
         shares.remove("incomeAccountId");
         shares.put("chargeAppliesTo", 4);
         shares.put("chargeTimeType", ChargeTimeType.SHAREACCOUNT_ACTIVATION.getValue());
@@ -137,7 +138,7 @@ class ChargeDefinitionCommandFromApiJsonDeserializerTest {
         shares.put("chargeCalculationType", ChargeCalculationType.PERCENT_OF_AMOUNT.getValue());
         assertValidationContains(shares, "chargeCalculationType");
 
-        Map<String, Object> workingCapital = new java.util.HashMap<>(client);
+        Map<String, Object> workingCapital = new HashMap<>(client);
         workingCapital.remove("incomeAccountId");
         workingCapital.put("chargeAppliesTo", 5);
         workingCapital.put("chargeTimeType", ChargeTimeType.SPECIFIED_DUE_DATE.getValue());
@@ -199,7 +200,8 @@ class ChargeDefinitionCommandFromApiJsonDeserializerTest {
     }
 
     @Test
-    void updatePaymentTypeIsOnlyValidatedWhenFreeWithdrawalBlockIsPresent() {
+    void updateCurrentlySkipsPaymentTypeValidationWithoutFreeWithdrawalBlock() {
+        // Pins the current observable behavior of a suspected production defect, not the desired validation contract.
         Map<String, Object> update = Map.of("enablePaymentType", true, "paymentTypeId", 0);
         assertDoesNotThrow(() -> underTest.validateForUpdate(json(update)));
     }

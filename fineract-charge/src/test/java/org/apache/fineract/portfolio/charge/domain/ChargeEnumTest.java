@@ -75,10 +75,13 @@ class ChargeEnumTest {
     void calculationTypeValidSetsAndPredicatesCaptureAllowedCombinations() {
         assertThat(ChargeCalculationType.fromInt(-1)).isEqualTo(ChargeCalculationType.INVALID);
         assertThat(ChargeCalculationType.FLAT.isFlat()).isTrue();
+        assertThat(ChargeCalculationType.FLAT.isPercentageBased()).isFalse();
         assertThat(ChargeCalculationType.PERCENT_OF_AMOUNT.isPercentageOfAmount()).isTrue();
+        assertThat(ChargeCalculationType.PERCENT_OF_AMOUNT.isPercentageOfInterest()).isFalse();
         assertThat(ChargeCalculationType.PERCENT_OF_AMOUNT_AND_INTEREST.hasInterest()).isTrue();
         assertThat(ChargeCalculationType.PERCENT_OF_INTEREST.hasInterest()).isTrue();
         assertThat(ChargeCalculationType.PERCENT_OF_DISBURSEMENT_AMOUNT.isPercentageBased()).isTrue();
+        assertThat(ChargeCalculationType.FLAT.hasInterest()).isFalse();
         assertThat(ChargeCalculationType.PERCENT_OF_AMOUNT.isAllowedSavingsChargeCalculationType()).isTrue();
         assertThat(ChargeCalculationType.PERCENT_OF_AMOUNT.isAllowedClientChargeCalculationType()).isFalse();
         assertArrayEquals(new Object[] { 1, 2, 3, 4, 5 }, ChargeCalculationType.validValuesForLoan());
@@ -87,6 +90,9 @@ class ChargeEnumTest {
         assertArrayEquals(new Object[] { 1, 2 }, ChargeCalculationType.validValuesForShares());
         assertArrayEquals(new Object[] { 1 }, ChargeCalculationType.validValuesForShareAccountActivation());
         assertArrayEquals(new Object[] { 1, 5 }, ChargeCalculationType.validValuesForTrancheDisbursement());
+        assertThat(ChargeCalculationType.validEnumsForWorkingCapitalLoan()).containsExactly(ChargeCalculationType.FLAT);
+        assertThat(ChargeCalculationType.validEnumsForWorkingCapitalLoanSpecifiedDueDate()).containsExactly(ChargeCalculationType.FLAT);
+        assertArrayEquals(new Object[] { 1 }, ChargeCalculationType.validValuesForWorkingCapitalLoanSpecifiedDueDate());
     }
 
     @Test

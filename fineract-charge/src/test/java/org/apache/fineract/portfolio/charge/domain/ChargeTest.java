@@ -19,8 +19,11 @@
 package org.apache.fineract.portfolio.charge.domain;
 
 import static org.apache.fineract.portfolio.charge.ChargeTestSupport.command;
+import static org.apache.fineract.portfolio.charge.ChargeTestSupport.validClientCharge;
 import static org.apache.fineract.portfolio.charge.ChargeTestSupport.validLoanCharge;
 import static org.apache.fineract.portfolio.charge.ChargeTestSupport.validSavingsCharge;
+import static org.apache.fineract.portfolio.charge.ChargeTestSupport.validShareCharge;
+import static org.apache.fineract.portfolio.charge.ChargeTestSupport.validWorkingCapitalLoanCharge;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -225,5 +228,121 @@ class ChargeTest {
         Map<String, Object> changed = validLoanCharge();
         changed.put("name", "Other");
         assertThat(first).isNotEqualTo(Charge.fromJson(command(changed), null, null, null));
+    }
+
+    @Test
+    void updateReportsLoanFieldChangesAndLocaleEntries() {
+        Map<String, Object> values = validLoanCharge();
+        values.put("chargeCalculationType", ChargeCalculationType.PERCENT_OF_AMOUNT.getValue());
+        values.put("feeOnMonthDay", "15 Jan");
+        values.put("monthDayFormat", "dd MMM");
+        values.put("feeInterval", 1);
+        values.put("feeFrequency", 2);
+        Charge charge = Charge.fromJson(command(values), null, null, null);
+
+        Map<String, Object> update = Map.ofEntries(Map.entry("chargeTimeType", ChargeTimeType.INSTALMENT_FEE.getValue()),
+                Map.entry("feeInterval", 2), Map.entry("feeFrequency", 3), Map.entry("penalty", true), Map.entry("active", false),
+                Map.entry("minCap", BigDecimal.TEN), Map.entry("maxCap", BigDecimal.valueOf(90)), Map.entry("chargePaymentMode", 1),
+                Map.entry("freeWithdrawalFrequency", 3), Map.entry("restartCountFrequency", 4), Map.entry("countFrequencyType", 3),
+                Map.entry("enableFreeWithdrawalCharge", true), Map.entry("enablePaymentType", true), Map.entry("paymentTypeId", 8),
+                Map.entry("incomeAccountId", 12), Map.entry("locale", "en"));
+
+        Map<String, Object> changes = charge.update(command(update));
+
+        assertThat(changes).containsEntry("chargeTimeType", ChargeTimeType.INSTALMENT_FEE.getValue()).containsEntry("feeInterval", 2)
+                .containsEntry("feeFrequency", 3).containsEntry("penalty", true).containsEntry("active", false)
+                .containsEntry("minCap", BigDecimal.TEN).containsEntry("maxCap", BigDecimal.valueOf(90))
+                .containsEntry("chargePaymentMode", 1).containsEntry("freeWithdrawalFrequency", 3).containsEntry("restartCountFrequency", 4)
+                .containsEntry("countFrequencyType", 3).containsEntry("enableFreeWithdrawalCharge", true)
+                .containsEntry("enablePaymentType", true).containsEntry("paymentTypeId", 8L).containsEntry("incomeAccountId", 12L)
+                .containsEntry("locale", "en");
+        assertThat(charge.isPenalty()).isTrue();
+        assertThat(charge.isActive()).isFalse();
+        assertThat(charge.isPercentageOfApprovedAmount()).isTrue();
+    }
+
+    @Test
+    void updateRejectsFeeFrequencyWithoutAnInterval() {
+        Charge charge = Charge.fromJson(command(validLoanCharge()), null, null, null);
+
+        PlatformApiDataValidationException exception = assertThrows(PlatformApiDataValidationException.class,
+                () -> charge.update(command(Map.of("feeFrequency", 2, "locale", "en"))));
+
+        assertThat(exception.getErrors()).anySatisfy(error -> assertThat(error.getUserMessageGlobalisationCode())
+                .isEqualTo("validation.msg.charges.feeInterval.cannot.be.blank"));
+    }
+
+    @Test
+    void updateValidatesSavingsMonthlyAndDisallowedTimes() {
+        Map<String, Object> monthlyValues = validSavingsCharge();
+        monthlyValues.put("chargeTimeType", ChargeTimeType.ANNUAL_FEE.getValue());
+        monthlyValues.put("feeOnMonthDay", "15 Jan");
+        monthlyValues.put("monthDayFormat", "dd MMM");
+        monthlyValues.put("feeInterval", 1);
+        Charge monthly = Charge.fromJson(command(monthlyValues), null, null, null);
+        Map<String, Object> monthlyUpdate = Map.of("chargeTimeType", ChargeTimeType.MONTHLY_FEE.getValue(), "feeOnMonthDay", "20 Feb",
+                "monthDayFormat", "dd MMM", "feeInterval", 2, "locale", "en");
+        Map<String, Object> changes = monthly.update(command(monthlyUpdate));
+        assertThat(changes).containsEntry("chargeTimeType", ChargeTimeType.MONTHLY_FEE.getValue()).containsEntry("feeOnMonthDay", "20 Feb")
+                .containsEntry("feeInterval", 2);
+
+        Charge invalid = Charge.fromJson(command(validSavingsCharge()), null, null, null);
+        PlatformApiDataValidationException exception = assertThrows(PlatformApiDataValidationException.class,
+                () -> invalid.update(command(Map.of("chargeTimeType", ChargeTimeType.DISBURSEMENT.getValue(), "locale", "en"))));
+        assertThat(exception.getErrors()).anySatisfy(error -> assertThat(error.getUserMessageGlobalisationCode())
+                .isEqualTo("validation.msg.charges.not.allowed.charge.time.for.savings"));
+    }
+
+    @Test
+    void updateValidatesLoanClientAndWorkingCapitalTimeBranches() {
+        Charge loan = Charge.fromJson(command(validLoanCharge()), null, null, null);
+        PlatformApiDataValidationException loanException = assertThrows(PlatformApiDataValidationException.class,
+                () -> loan.update(command(Map.of("chargeTimeType", ChargeTimeType.WITHDRAWAL_FEE.getValue(), "locale", "en"))));
+        assertThat(loanException.getErrors()).anySatisfy(error -> assertThat(error.getUserMessageGlobalisationCode())
+                .isEqualTo("validation.msg.charges.not.allowed.charge.time.for.loan"));
+
+        Charge client = Charge.fromJson(command(validClientCharge()), null, null, null);
+        PlatformApiDataValidationException clientException = assertThrows(PlatformApiDataValidationException.class,
+                () -> client.update(command(Map.of("chargeTimeType", ChargeTimeType.SAVINGS_ACTIVATION.getValue(), "locale", "en"))));
+        assertThat(clientException.getErrors()).anySatisfy(error -> assertThat(error.getUserMessageGlobalisationCode())
+                .isEqualTo("validation.msg.charges.not.allowed.charge.time.for.client"));
+
+        Map<String, Object> workingCapitalValues = validWorkingCapitalLoanCharge();
+        workingCapitalValues.put("chargeTimeType", ChargeTimeType.DISBURSEMENT.getValue());
+        Charge workingCapital = Charge.fromJson(command(workingCapitalValues), null, null, null);
+        assertThat(workingCapital.update(command(Map.of("chargeTimeType", ChargeTimeType.SPECIFIED_DUE_DATE.getValue(), "locale", "en"))))
+                .containsEntry("chargeTimeType", ChargeTimeType.SPECIFIED_DUE_DATE.getValue());
+    }
+
+    @Test
+    void updatePenaltyRulesRaiseTheirDomainExceptions() {
+        Charge disbursement = Charge.fromJson(command(validLoanCharge()), null, null, null);
+        assertThrows(ChargeDueAtDisbursementCannotBePenaltyException.class,
+                () -> disbursement.update(command(Map.of("penalty", true, "locale", "en"))));
+
+        Map<String, Object> overdueValues = validLoanCharge();
+        overdueValues.put("chargeTimeType", ChargeTimeType.OVERDUE_INSTALLMENT.getValue());
+        overdueValues.put("penalty", true);
+        Charge overdue = Charge.fromJson(command(overdueValues), null, null, null);
+        assertThrows(ChargeMustBePenaltyException.class, () -> overdue.update(command(Map.of("penalty", false, "locale", "en"))));
+    }
+
+    @Test
+    void toDataAndPredicatesCoverClientAndSharesCharges() {
+        Map<String, Object> clientValues = validClientCharge();
+        clientValues.put("chargePaymentMode", 0);
+        Charge client = Charge.fromJson(command(clientValues), null, null, null);
+        assertThat(client.toData().getChargeAppliesTo().getId()).isEqualTo(3L);
+        assertThat(client.isClientCharge()).isTrue();
+        assertThat(client.isAllowedClientChargeTime()).isTrue();
+        assertThat(client.isAllowedClientChargeCalculationType()).isTrue();
+
+        Map<String, Object> shareValues = validShareCharge();
+        shareValues.put("chargePaymentMode", 0);
+        Charge shares = Charge.fromJson(command(shareValues), null, null, null);
+        assertThat(shares.toData().getChargeAppliesTo().getId()).isEqualTo(4L);
+        assertThat(shares.isLoanCharge()).isFalse();
+        assertThat(shares.isSavingsCharge()).isFalse();
+        assertThat(shares.isClientCharge()).isFalse();
     }
 }
