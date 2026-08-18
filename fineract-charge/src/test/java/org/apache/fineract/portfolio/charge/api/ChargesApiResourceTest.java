@@ -25,6 +25,7 @@ import static org.apache.fineract.commands.domain.CommandWrapperConstants.ENTITY
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -114,7 +115,7 @@ class ChargesApiResourceTest {
         order.verify(context).authenticatedUser();
         order.verify(user).validateHasReadPermission("CHARGE");
         order.verify(readPlatformService).retrieveCharge(9L);
-        verify(readPlatformService, org.mockito.Mockito.never()).retrieveNewChargeDetails();
+        verify(readPlatformService, never()).retrieveNewChargeDetails();
     }
 
     @Test
